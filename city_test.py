@@ -1,4 +1,5 @@
 import os
+import statistics
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -24,11 +25,19 @@ with sync_playwright() as p:
         )
         assert tab.locator("#loader").is_hidden()
         assert tab.evaluate(
-            'document.getElementById("htime").textContent===result.http+" ms"'
+            'document.getElementById("htime").textContent===duration(result.http)'
         )
-        assert tab.evaluate(
-            'document.getElementById("qtime").textContent===result.ms+" ms"'
+        times = tab.evaluate("result.queries.map(q=>q.ms)")
+        assert tab.inner_text("#qtime") == tab.evaluate(
+            "ms=>duration(ms)", statistics.median(times)
         )
+        assert tab.inner_text("#qlabel") == "Qdrant median"
+        tab.evaluate("""() => {
+            showTrace({...result, ms:35000,queries:result.queries.map((q,i)=>({...q,ms:[9,20,10,12,60,18][i]}))})
+        }""")
+        assert tab.inner_text("#qtime") == "15 ms"
+        assert "Batch elapsed 35.00 s" in tab.text_content("#entries")
+        tab.evaluate("showTrace(result)")
         tab.click("#summary")
         assert tab.locator("#entries > div").count() == 6
         tab.wait_for_timeout(1800)

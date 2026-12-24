@@ -215,6 +215,27 @@ async function get(url, body, retries = 2) {
   return r.json();
 }
 let activeRequest, clock;
+function duration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return "—";
+  return ms >= 1000
+    ? (ms / 1000).toFixed(2) + " s"
+    : Number(ms.toFixed(2)) + " ms";
+}
+// Only per-city response times come from Qdrant. Batch elapsed includes app work.
+function showEngine(rows, count) {
+  const times = rows.map((r) => r.ms).sort((a, b) => a - b);
+  const valid =
+    count > 0 &&
+    times.length === count &&
+    times.every((t) => Number.isFinite(t) && t >= 0);
+  const mid = Math.floor(count / 2);
+  const median = valid
+    ? (times[mid] + times[Math.floor((count - 1) / 2)]) / 2
+    : null;
+  $("qlabel").textContent = count > 1 ? "Qdrant median" : "Qdrant";
+  $("qtime").textContent = duration(median);
+  return valid ? "✓ " + $("qlabel").textContent + " · " + duration(median) : "";
+}
 function loading(stage, detail, completed = 0, count = 1) {
   $("loader").hidden = false;
   $("stage").textContent = stage;
@@ -234,7 +255,9 @@ async function liveSearch(body, signal) {
     started = performance.now();
     clearInterval(clock);
     clock = setInterval(() => {
-      $("htime").textContent = Math.round(performance.now() - started) + " ms";
+      $("htime").textContent = duration(
+        Math.round(performance.now() - started),
+      );
     }, 50);
     response = await fetch("/draw", {
       method: "POST",
@@ -264,6 +287,7 @@ async function liveSearch(body, signal) {
     found = 0,
     planned = 0,
     result;
+  const engineRows = [];
   const decoder = new TextDecoder();
   const reader = response.body.getReader();
   while (true) {
@@ -287,17 +311,23 @@ async function liveSearch(body, signal) {
           );
           break;
         case "city":
+          engineRows.push(e);
           found++;
           loading(
             "Searching with Qdrant",
-            found + " / " + total + " · " + city(e.city) + " · " + e.ms + " ms",
+            found +
+              " / " +
+              total +
+              " · " +
+              city(e.city) +
+              " · " +
+              duration(e.ms),
             1 + found,
             2 * total + 3,
           );
           break;
         case "search":
-          $("qtime").textContent = e.ms + " ms";
-          $("retrieved").textContent = "✓ Qdrant · " + e.ms + " ms";
+          $("retrieved").textContent = showEngine(engineRows, total);
           loading(
             "Connecting streets",
             "Checking street connections…",
@@ -336,6 +366,7 @@ async function search(scroll = false) {
   $("note").textContent = "";
   activeRequest = new AbortController();
   loading("Sending sketch", "Waiting for the server…");
+  $("qlabel").textContent = $("city").value ? "Qdrant" : "Qdrant median";
   $("perf").hidden = false;
   for (const id of ["qtime", "rtime", "htime"]) $(id).textContent = "…";
   if (scroll) $("world").scrollIntoView({ behavior: "smooth" });
@@ -439,7 +470,7 @@ async function select(i) {
     finished();
     $("replay").disabled = false;
     $("network").textContent =
-      "Street map ready · " + Math.round(performance.now() - started) + " ms";
+      "Street map ready · " + duration(Math.round(performance.now() - started));
     animate();
     full
       .then(() => {
@@ -498,9 +529,9 @@ function showTrace(d) {
     n = rows.length;
   $("note").textContent = "";
   $("trace").hidden = false;
-  $("qtime").textContent = d.ms + " ms";
-  $("rtime").textContent = d.routing_ms + " ms";
-  $("htime").textContent = d.http + " ms";
+  showEngine(rows, n);
+  $("rtime").textContent = duration(d.routing_ms);
+  $("htime").textContent = duration(d.http);
   $("summary").textContent =
     "Qdrant search log · " + n + (n === 1 ? " query" : " parallel queries");
   $("network").textContent = "";
@@ -511,23 +542,23 @@ function showTrace(d) {
     row.innerHTML = "<span></span><div><i></i></div><strong></strong>";
     row.firstChild.textContent = city(v.city);
     row.querySelector("i").style.width = (100 * v.ms) / max + "%";
-    row.lastChild.textContent = v.ms.toFixed(2) + " ms";
+    row.lastChild.textContent = duration(v.ms);
     row.title = v.candidates + " candidates";
     $("entries").append(row);
   }
   $("timing").textContent =
-    d.ms +
-    " ms search · " +
+    duration(d.ms) +
+    " batch elapsed · " +
     d.checked +
     " placements · " +
-    d.total +
-    " ms server · " +
-    d.http +
-    " ms HTTP total";
+    duration(d.total) +
+    " server · " +
+    duration(d.http) +
+    " HTTP total";
   if (n) {
     const line = document.createElement("small");
     line.textContent =
-      "Route planning " + d.routing_ms + " ms · Server " + d.total + " ms";
+      "Batch elapsed " + duration(d.ms) + " · Server " + duration(d.total);
     $("entries").append(line);
   }
 }

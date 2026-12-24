@@ -65,7 +65,7 @@
       <button id="go">Find streets <b>↗</b></button>
       <div id="note" role="status"></div>
       <div id="perf" hidden>
-        <div>Qdrant <strong id="qtime">…</strong></div>
+        <div><span id="qlabel">Qdrant</span><strong id="qtime">…</strong></div>
         <div>Routing <strong id="rtime">…</strong></div>
         <div>HTTP total <strong id="htime">…</strong></div>
       </div>
@@ -74,10 +74,10 @@
         <div id="entries"></div>
         <div id="network"></div>
         <p>
-          Each bar is one Qdrant query. They run concurrently. Elapsed search
-          time includes dispatch and responses. HTTP total covers the whole
-          drawing request, including search and routing. Map loading is
-          separate.
+          Each bar shows the time Qdrant reported for one city. The headline
+          shows the median across cities. Batch elapsed includes queueing,
+          dispatch, and response handling. HTTP total covers the whole drawing
+          request, including search and routing. Map loading is separate.
         </p>
       </details>
     </aside>
