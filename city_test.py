@@ -22,7 +22,15 @@ with sync_playwright() as p:
             tab.evaluate('[result.ms,$("network").textContent,preview.length,!!scene]'),
             flush=True,
         )
+        assert tab.locator("#loader").is_hidden()
+        assert tab.evaluate(
+            'document.getElementById("htime").textContent===result.http+" ms"'
+        )
+        assert tab.evaluate(
+            'document.getElementById("qtime").textContent===result.ms+" ms"'
+        )
         tab.click("#summary")
+        assert tab.locator("#entries > div").count() == 6
         tab.wait_for_timeout(1800)
         tab.screenshot(path=out / f"log{w}.jpg", full_page=True, quality=92)
         tab.click("#minus")

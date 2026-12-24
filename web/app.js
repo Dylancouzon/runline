@@ -137,6 +137,7 @@ const ink = $("ink");
 ink.onpointerdown = (e) => {
   if (!e.isPrimary) return;
   seq++;
+  resetMap();
   drawing = true;
   ink.setPointerCapture(e.pointerId);
   line = [[e.offsetX, e.offsetY]];
@@ -174,6 +175,9 @@ function clearAll() {
   $("note").textContent = "Draw a new line or pick a shape.";
 }
 function resetMap() {
+  activeRequest?.abort();
+  finished();
+  $("perf").hidden = true;
   hideCity();
   $("replay").disabled = true;
   $("cityview").disabled = true;
@@ -210,6 +214,118 @@ async function get(url, body, retries = 2) {
   if (!r.ok) throw Error("Request failed " + r.status);
   return r.json();
 }
+let activeRequest, clock;
+function loading(stage, detail, completed = 0, count = 1) {
+  $("loader").hidden = false;
+  $("stage").textContent = stage;
+  $("activity").textContent = detail;
+  $("fill").style.width = (100 * completed) / count + "%";
+}
+function finished() {
+  clearInterval(clock);
+  $("retrieved").textContent = "";
+  $("fill").style.width = "100%";
+  $("loader").hidden = true;
+}
+async function liveSearch(body, signal) {
+  let started, response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    signal.throwIfAborted();
+    started = performance.now();
+    clearInterval(clock);
+    clock = setInterval(() => {
+      $("htime").textContent = Math.round(performance.now() - started) + " ms";
+    }, 50);
+    response = await fetch("/draw", {
+      method: "POST",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify(body),
+    });
+    if (![429, 502, 503, 504].includes(response.status) || attempt === 2) break;
+    clearInterval(clock);
+    loading("Waiting for a search slot", "Retrying shortly…");
+    await new Promise((resolve) =>
+      setTimeout(resolve, 900 + Math.random() * 500),
+    );
+  }
+  if (!response.ok) throw Error(response.status);
+  const complete = (data) => ({
+    ...data,
+    http: Math.round(performance.now() - started),
+  });
+  if (!response.headers.get("content-type")?.includes("text/event-stream"))
+    return complete(await response.json());
+  let pending = "",
+    total = 1,
+    found = 0,
+    planned = 0,
+    result;
+  const decoder = new TextDecoder();
+  const reader = response.body.getReader();
+  while (true) {
+    const { done, value: chunk } = await reader.read();
+    if (done) break;
+    signal.throwIfAborted();
+    pending += decoder.decode(chunk, { stream: true });
+    let lines = pending.split("\n");
+    pending = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith("data: ")) continue;
+      const e = JSON.parse(line.slice(6));
+      switch (e.kind) {
+        case "start":
+          total = e.cities.length;
+          loading(
+            "Searching with Qdrant",
+            "0 / " + total + " searches complete",
+            1,
+            2 * total + 3,
+          );
+          break;
+        case "city":
+          found++;
+          loading(
+            "Searching with Qdrant",
+            found + " / " + total + " · " + city(e.city) + " · " + e.ms + " ms",
+            1 + found,
+            2 * total + 3,
+          );
+          break;
+        case "search":
+          $("qtime").textContent = e.ms + " ms";
+          $("retrieved").textContent = "✓ Qdrant · " + e.ms + " ms";
+          loading(
+            "Connecting streets",
+            "Checking street connections…",
+            1 + total,
+            2 * total + 3,
+          );
+          break;
+        case "planned":
+          planned++;
+          loading(
+            "Connecting streets",
+            planned + " / " + total + " · " + e.checked + " placements checked",
+            1 + total + planned,
+            2 * total + 3,
+          );
+          break;
+        case "done":
+          result = e.result;
+          break;
+        case "error":
+          throw Error("Routing failed");
+      }
+    }
+  }
+  if (!result) throw Error("Incomplete response");
+  return complete(result);
+}
+
 async function search(scroll = false) {
   const ticket = ++seq;
   resetMap();
@@ -217,23 +333,33 @@ async function search(scroll = false) {
     $("note").textContent = "Draw a longer line first.";
     return;
   }
-  $("note").textContent = "Searching with Qdrant…";
+  $("note").textContent = "";
+  activeRequest = new AbortController();
+  loading("Sending sketch", "Waiting for the server…");
+  $("perf").hidden = false;
+  for (const id of ["qtime", "rtime", "htime"]) $(id).textContent = "…";
+  if (scroll) $("world").scrollIntoView({ behavior: "smooth" });
   $("tag").textContent = "MATCHING STREETS";
   try {
-    let data = await get("/draw", {
-      points: line,
-      city: $("city").value,
-      target: +$("distance").value,
-    });
+    let data = await liveSearch(
+      {
+        points: line,
+        city: $("city").value,
+        target: +$("distance").value,
+      },
+      activeRequest.signal,
+    );
     if (ticket !== seq) return;
+    clearInterval(clock);
+    showTrace(data);
     if (!data.options.length) {
+      finished();
       $("note").textContent =
         "No connected route. Try a simpler shape or any distance.";
       $("tag").textContent = "NO ROUTE";
       return;
     }
     result = data;
-    showTrace(data);
     data.options.forEach((m, i) => {
       let b = document.createElement("button");
       b.innerHTML =
@@ -245,10 +371,12 @@ async function search(scroll = false) {
       b.onclick = () => select(i);
       $("list").append(b);
     });
-    if (scroll) $("world").scrollIntoView({ behavior: "smooth" });
+
     select(0);
   } catch (e) {
     if (ticket === seq) {
+      finished();
+      $("perf").hidden = true;
       $("tag").textContent = "SEARCH UNAVAILABLE";
       $("note").textContent = "Search unavailable. Try again in a moment.";
     }
@@ -298,9 +426,17 @@ async function select(i) {
     if (id === loadId) preview = tiles;
   });
   $("network").textContent = "Loading streets…";
+  const steps = 2 * (result.queries?.length || 1) + 3;
+  loading(
+    "Loading street map",
+    city(m.city) + " · " + (m.meters / 1000).toFixed(2) + " km",
+    steps - 1,
+    steps,
+  );
   try {
     await Promise.any([quick, full]);
     if (id !== loadId) return;
+    finished();
     $("replay").disabled = false;
     $("network").textContent =
       "Street map ready · " + Math.round(performance.now() - started) + " ms";
@@ -312,6 +448,8 @@ async function select(i) {
       .catch(() => {});
   } catch {
     if (id === loadId) {
+      finished();
+      $("network").textContent = "Street map unavailable";
       $("note").textContent = "Street map unavailable. Try city view.";
       showCity();
     }
@@ -360,12 +498,12 @@ function showTrace(d) {
     n = rows.length;
   $("note").textContent = "";
   $("trace").hidden = false;
+  $("qtime").textContent = d.ms + " ms";
+  $("rtime").textContent = d.routing_ms + " ms";
+  $("htime").textContent = d.http + " ms";
   $("summary").textContent =
-    "Qdrant  ·  " +
-    (n ? n + " quer" + (n === 1 ? "y" : "ies") : "Search") +
-    "  ·  " +
-    d.ms +
-    " ms";
+    "Qdrant search log · " + n + (n === 1 ? " query" : " parallel queries");
+  $("network").textContent = "";
   $("entries").replaceChildren();
   const max = Math.max(1, ...rows.map((v) => v.ms));
   for (let v of rows) {
@@ -383,7 +521,9 @@ function showTrace(d) {
     d.checked +
     " placements · " +
     d.total +
-    " ms server";
+    " ms server · " +
+    d.http +
+    " ms HTTP total";
   if (n) {
     const line = document.createElement("small");
     line.textContent =
@@ -716,11 +856,10 @@ get("/stats")
     $("count").textContent = s.tiles.toLocaleString("en-US");
     choose("Heart");
   })
-  .catch(
-    () =>
-      ($("note").textContent =
-        "Street search is unavailable. Reload to retry."),
-  );
+  .catch(() => {
+    finished();
+    $("note").textContent = "Street search is unavailable. Reload to retry.";
+  });
 $("poster").onclick = () => {
   if (!scene || !item) return;
   const sheet = document.createElement("canvas");

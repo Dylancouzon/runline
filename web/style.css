@@ -739,3 +739,114 @@ dialog a {
     top: 16px;
   }
 }
+#world > #loader {
+  z-index: 3;
+  left: 50%;
+  top: 49%;
+  transform: translate(-50%, -50%);
+  width: min(76%, 345px);
+  padding: 22px 24px;
+  background: #101718f5;
+  box-shadow: 0 10px 50px #0002;
+  border: 1px solid #394243;
+  border-radius: 17px;
+  pointer-events: none;
+}
+#stage {
+  font-weight: 650;
+  font-size: 18px;
+  letter-spacing: -0.55px;
+}
+#rail {
+  height: 5px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #35403e;
+  margin: 15px 0 13px;
+  position: relative;
+}
+#fill {
+  width: 0%;
+  height: 100%;
+  transition: width 0.12s linear;
+  background: var(--acid);
+}
+#rail:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    #ffffff55,
+    transparent 75%
+  );
+  animation: sweep 1.2s linear infinite;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+#activity,
+#perf {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  color: #b8c5bf;
+}
+#perf:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 16px;
+  gap: 6px;
+}
+#perf > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
+}
+#perf strong {
+  display: block;
+  white-space: nowrap;
+  font:
+    650 15px/1.4 Mona,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+#perf #qtime {
+  color: var(--acid);
+}
+#trace {
+  margin-top: 6px;
+}
+@media (max-width: 420px) {
+  #perf {
+    font-size: 11px;
+  }
+  #perf strong {
+    font-size: 13px;
+  }
+  #world > #loader {
+    padding: 17px;
+    width: 83%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fill {
+    transition: none;
+  }
+  #rail:after {
+    animation: none;
+  }
+}
+#retrieved:not(:empty) {
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  color: var(--acid);
+  margin-bottom: 4px;
+}

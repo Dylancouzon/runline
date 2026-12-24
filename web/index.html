@@ -7,7 +7,7 @@
     name="description"
     content="Sketch a shape and find running routes on real streets in six cities. Powered by Qdrant."
   /><title>Runline · Draw your route</title>
-  <link rel="icon" href="data:," /><link
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link
     rel="stylesheet"
     href="leaflet.css"
   /><link rel="stylesheet" href="style.css" />
@@ -64,17 +64,30 @@
       </div>
       <button id="go">Find streets <b>↗</b></button>
       <div id="note" role="status"></div>
+      <div id="perf" hidden>
+        <div>Qdrant <strong id="qtime">…</strong></div>
+        <div>Routing <strong id="rtime">…</strong></div>
+        <div>HTTP total <strong id="htime">…</strong></div>
+      </div>
       <details id="trace" hidden>
         <summary id="summary">Search log</summary>
         <div id="entries"></div>
         <div id="network"></div>
         <p>
           Each bar is one Qdrant query. They run concurrently. Elapsed search
-          time includes dispatch and responses.
+          time includes dispatch and responses. HTTP total covers the whole
+          drawing request, including search and routing. Map loading is
+          separate.
         </p>
       </details>
     </aside>
     <section id="world">
+      <div id="loader" role="status">
+        <div id="stage">Loading cities</div>
+        <div id="rail"><div id="fill"></div></div>
+        <div id="retrieved"></div>
+        <div id="activity">Connecting to Runline…</div>
+      </div>
       <canvas id="map" aria-label="Street map of the matched route"></canvas>
       <div
         id="overview"

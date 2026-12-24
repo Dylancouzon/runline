@@ -1,12 +1,16 @@
+import logging
+import threading
+from queue import SimpleQueue
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import orjson
 import requests
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -32,8 +36,42 @@ def stats():
     )
 
 
+workers = ThreadPoolExecutor(3, thread_name_prefix="draw")
+capacity = threading.BoundedSemaphore(3)
+
+
+def stream_draw(a, q):
+    events = SimpleQueue()
+
+    def emit(kind, **values):
+        events.put(
+            b"data: "
+            + orjson.dumps(dict(kind=kind, **values), option=orjson.OPT_SERIALIZE_NUMPY)
+            + b"\n\n"
+        )
+
+    def run():
+        try:
+            emit("start", cities=[q.city] if q.city else list(cities))
+            result = find(a, q.city, target=q.target, emit=emit)
+            emit("done", result=result)
+        except Exception:
+            logging.exception("Drawing failed")
+            emit("error")
+        finally:
+            capacity.release()
+            events.put(None)
+
+    workers.submit(run)
+    return StreamingResponse(
+        iter(events.get, None),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.post("/draw")
-def draw(q: Drawing):
+def draw(q: Drawing, request: Request):
     a = np.array(q.points)
     if (
         q.city
@@ -45,10 +83,16 @@ def draw(q: Drawing):
         or np.ptp(a, axis=0).max() < 1e-5
     ):
         raise HTTPException(422)
+    if not capacity.acquire(blocking=False):
+        raise HTTPException(429, headers={"Retry-After": "1"})
+    if "text/event-stream" in request.headers.get("accept", ""):
+        return stream_draw(a, q)
     try:
         return find(a, q.city, target=q.target)
     except requests.RequestException:
         raise HTTPException(503)
+    finally:
+        capacity.release()
 
 
 @lru_cache(3)

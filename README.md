@@ -14,6 +14,14 @@ Each city gets its own filtered [Qdrant query](https://qdrant.tech/documentation
 
 The router tries to connect successive checkpoints using only edges of the extracted graph. It keeps multiple possible street vertices at each step. Ranking penalizes shape error, retracing, and excess length. When a distance is selected, the system estimates scale from stroke length, searches the nearest indexed scale, and iteratively adjusts the sketch using the measured length of the path. Each row of the timing log shows the individual server-reported Qdrant time. The summary measures elapsed time from dispatch through receipt of the last search response, including local HTTP overhead. Planning runs separately. The first usable street layer comes from the faster of the static map tiles and the full geometry response. The animation waits for that layer. The full geometry supplies street labels and high-resolution poster output.
 
+## Live progress
+
+POST the sketch to `/draw` with `Accept: text/event-stream` to receive `start`, one `city` event per completed query, `search`, one `planned` event per city, and `done` with the usual result. An `error` event ends a failed stream. Clients requesting JSON still receive a single response. The progress bar counts completed stages. Individual cities can take very different amounts of time.
+
+**HTTP total** measures the successful drawing request in the browser, including Qdrant, routing, transport, and reading the response. It excludes earlier retries and the separate street map fetch. The Qdrant clock stops as soon as the server collects all search responses. The map loader stays up until preview tiles or full street geometry are ready.
+
+Run `RUNLINE_URL=http://127.0.0.1:8812 python stream_test.py` to check both protocols against a running instance.
+
 ## Run locally
 
 On an Apple Silicon Mac with uv installed, run `./Start.command` from the repository. It creates a local Python environment, downloads a pinned Qdrant binary if needed, builds the index and generates local preview tiles on first launch. For Linux, start Qdrant 1.20.3 on loopback port 6394, then run the following commands from the repository root with Python 3.12 in a virtual environment.

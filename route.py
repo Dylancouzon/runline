@@ -3,7 +3,7 @@ import json
 import os
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import lru_cache
 
 import numpy as np
@@ -177,7 +177,7 @@ def one_query(pair):
     )
 
 
-def retrieve(sketch, city, width, target):
+def retrieve(sketch, city, width, target, emit=None):
     p = sample(sketch, 160)
     p = (p - (p.max(0) + p.min(0)) / 2) / np.ptp(p, axis=0).max() * 0.87
     # Estimate a physical map span from stroke arc length, allowing for detours.
@@ -225,7 +225,12 @@ def retrieve(sketch, city, width, target):
             )
         queries.append((place, part))
     start = time.perf_counter()
-    results = list(_pool.map(one_query, queries))
+    pending = [_pool.submit(one_query, q) for q in queries]
+    if emit:
+        for job in as_completed(pending):
+            _, row = job.result()
+            emit("city", city=row["city"], ms=row["ms"])
+    results = [job.result() for job in pending]
     elapsed = time.perf_counter() - start
     trace = []
     for _, event in results:
@@ -267,15 +272,17 @@ def match_distance(g, p, center, estimate, target):
     return best
 
 
-def find(sketch, city="", width=0, verify=False, target=0):
+def find(sketch, city="", width=0, verify=False, target=0, emit=None):
     start = time.perf_counter()
-    p, d, estimate = retrieve(sketch, city, width, target)
+    p, d, estimate = retrieve(sketch, city, width, target, emit)
+    if emit:
+        emit("search", ms=round(d["time"] * 1000, 2))
     route_started = time.perf_counter()
     choices = []
     seen = []
     tested = 0
     winners = []
-    for batch in d["result"]:
+    for batch, row in zip(d["result"], d["trace"]):
         prior = len(choices)
         before = tested
         for rank, hit in enumerate(batch["points"]):
@@ -337,6 +344,8 @@ def find(sketch, city="", width=0, verify=False, target=0):
                 break
         if len(choices) > prior:
             winners.append(min(choices[prior:], key=lambda r: r[0]))
+        if emit:
+            emit("planned", city=row["city"], checked=tested)
     connected = len(choices)
     if not city:
         choices = winners
