@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    name="description"
+    content="Sketch a shape and find running routes on real streets in six cities. Powered by Qdrant."
+  /><title>Runline · Draw your route</title>
+  <link rel="icon" href="data:," /><link
+    rel="stylesheet"
+    href="leaflet.css"
+  /><link rel="stylesheet" href="style.css" />
+  <header>
+    <div class="logo">
+      <svg
+        viewBox="0 0 52 32"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="6"
+      >
+        <path d="M3 27 19 6h11L16 26h12L44 5m-8 21 13-16" /></svg
+      >runline
+    </div>
+    <div class="right">
+      <button id="explain">How it works</button><img src="q.svg" alt="Qdrant" />
+    </div>
+  </header>
+  <main>
+    <aside>
+      <h1>Draw your <i>run.</i></h1>
+      <p>Draw in one stroke. Find real streets that follow your line.</p>
+      <div class="paper">
+        <div class="bar">
+          <span>YOUR SKETCH</span><button id="clear">Clear ↺</button>
+        </div>
+        <svg
+          id="ink"
+          role="img"
+          aria-label="Draw your own shape, or choose a preset below"
+        ></svg>
+        <div id="tools"></div>
+      </div>
+      <div class="filters">
+        <label
+          >City<select id="city">
+            <option value="">All 6 cities</option>
+          </select></label
+        ><label
+          >Run size<select id="distance">
+            <option value="0">Any distance</option>
+            <option value="1000">1 km</option>
+            <option value="2000">2 km</option>
+            <option value="3000">3 km</option>
+            <option value="4000">4 km</option>
+            <option value="5000">5 km</option>
+            <option value="6000">6 km</option>
+            <option value="7000">7 km</option>
+            <option value="8000">8 km</option>
+            <option value="9000">9 km</option>
+            <option value="10000">10 km</option>
+          </select></label
+        >
+      </div>
+      <button id="go">Find streets <b>↗</b></button>
+      <div id="note" role="status"></div>
+      <details id="trace" hidden>
+        <summary id="summary">Search log</summary>
+        <div id="entries"></div>
+        <div id="network"></div>
+        <p>
+          Each bar is one Qdrant query. They run concurrently. Elapsed search
+          time includes dispatch and responses.
+        </p>
+      </details>
+    </aside>
+    <section id="world">
+      <canvas id="map" aria-label="Street map of the matched route"></canvas>
+      <div
+        id="overview"
+        hidden
+        aria-label="City map with route highlighted"
+      ></div>
+      <div id="place">
+        <div class="meta">
+          <span id="pin"></span><span id="tag">SEARCHING STREETS</span>
+        </div>
+        <h2 id="where"></h2>
+        <div id="street"></div>
+      </div>
+      <div id="opts">
+        <button id="cityview" disabled>City view</button
+        ><button id="overlay" aria-pressed="false">Sketch</button
+        ><button id="replay" disabled>↻ Replay</button>
+      </div>
+      <div id="zoom">
+        <button id="plus" aria-label="Zoom in">+</button
+        ><button id="minus" aria-label="Zoom out">−</button
+        ><button id="home" aria-label="Recenter">⌖</button>
+      </div>
+      <div id="bottom">
+        <div id="list"></div>
+        <div id="downloads">
+          <button id="poster" disabled>Poster ↓</button
+          ><button id="save" disabled>GPX ↓</button>
+        </div>
+      </div>
+      <footer>
+        <span id="scale"></span
+        ><a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener"
+          >© OpenStreetMap contributors</a
+        >
+      </footer>
+    </section>
+  </main>
+  <dialog id="info">
+    <button id="close" aria-label="Close">×</button>
+    <h2>From ink to asphalt</h2>
+    <p id="timing"></p>
+    <h3>01 &nbsp; Find a neighborhood</h3>
+    <p>
+      A drawing becomes a grid of stroke directions. Qdrant searches
+      <span id="count"></span> overlapping street maps at three scales. Each
+      city gets its own search. All cities shows the best available route from
+      each one.
+    </p>
+    <h3>02 &nbsp; Match the bends</h3>
+    <p>
+      Qdrant compares samples along the stroke to individual street samples
+      inside the strongest candidate maps for each city. With MaxSim, each point
+      can find its own best street, even on a winding line.
+    </p>
+    <h3>03 &nbsp; Connect the streets</h3>
+    <p>
+      A graph search tries to join the bends along mapped streets and paths. It
+      penalizes detours and repeated edges. Use Sketch to inspect the
+      difference. Run size is a target. We resize the drawing and measure each
+      connected route. Cards show actual distances. A city drops out if no route
+      falls within 10% of the target.
+    </p>
+    <p>
+      <strong>Experimental GPS art.</strong> These are proposed traces in parts
+      of six cities. Access, closures, sidewalks, crossings, and safety are
+      unverified. Check conditions and permissions before using a GPX track.
+      City view requests tiles from OpenStreetMap.
+    </p>
+    <a href="https://download.bbbike.org/osm/bbbike/">BBBike extracts</a> ·
+    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap, ODbL</a> ·
+    <a href="https://qdrant.tech/documentation/search/hybrid-queries/"
+      >Qdrant Query API</a
+    >
+  </dialog>
+  <script src="leaflet.js"></script>
+  <script src="app.js"></script>
+</html>

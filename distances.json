@@ -1,0 +1,290 @@
+[
+  {
+    "shape": "Heart",
+    "km": 1,
+    "meters": {
+      "Paris": 984,
+      "Amsterdam": 1002,
+      "NewYork": 1024,
+      "Berlin": 1006,
+      "London": 954,
+      "SanFrancisco": 1012
+    }
+  },
+  {
+    "shape": "Heart",
+    "km": 3,
+    "meters": {
+      "SanFrancisco": 3051,
+      "Berlin": 2995,
+      "NewYork": 3029,
+      "Paris": 2978,
+      "Amsterdam": 2973,
+      "London": 3126
+    }
+  },
+  {
+    "shape": "Heart",
+    "km": 5,
+    "meters": {
+      "NewYork": 5027,
+      "SanFrancisco": 5003,
+      "Berlin": 4973,
+      "Paris": 4950,
+      "London": 4941,
+      "Amsterdam": 5028
+    }
+  },
+  {
+    "shape": "Heart",
+    "km": 10,
+    "meters": {
+      "SanFrancisco": 9998,
+      "NewYork": 10081,
+      "London": 9976,
+      "Paris": 10038,
+      "Berlin": 9959,
+      "Amsterdam": 9938
+    }
+  },
+  {
+    "shape": "Bolt",
+    "km": 1,
+    "meters": {
+      "NewYork": 1012,
+      "Amsterdam": 1011,
+      "SanFrancisco": 983,
+      "Berlin": 1008,
+      "London": 1025,
+      "Paris": 1020
+    }
+  },
+  {
+    "shape": "Bolt",
+    "km": 3,
+    "meters": {
+      "SanFrancisco": 2994,
+      "Amsterdam": 3016,
+      "London": 2997,
+      "NewYork": 2988,
+      "Paris": 3017,
+      "Berlin": 2973
+    }
+  },
+  {
+    "shape": "Bolt",
+    "km": 5,
+    "meters": {
+      "NewYork": 4974,
+      "Amsterdam": 4969,
+      "SanFrancisco": 4973,
+      "Paris": 5039,
+      "Berlin": 5031,
+      "London": 5020
+    }
+  },
+  {
+    "shape": "Bolt",
+    "km": 10,
+    "meters": {
+      "SanFrancisco": 9937,
+      "NewYork": 10035,
+      "Berlin": 9984,
+      "London": 10111,
+      "Paris": 10098,
+      "Amsterdam": 10102
+    }
+  },
+  {
+    "shape": "Star",
+    "km": 1,
+    "meters": {
+      "Paris": 984,
+      "SanFrancisco": 1012,
+      "NewYork": 1041,
+      "London": 991,
+      "Amsterdam": 1016,
+      "Berlin": 952
+    }
+  },
+  {
+    "shape": "Star",
+    "km": 3,
+    "meters": {
+      "Amsterdam": 2997,
+      "NewYork": 3007,
+      "Paris": 3012,
+      "Berlin": 3041,
+      "SanFrancisco": 2991,
+      "London": 3001
+    }
+  },
+  {
+    "shape": "Star",
+    "km": 5,
+    "meters": {
+      "NewYork": 4974,
+      "SanFrancisco": 4966,
+      "Paris": 5033,
+      "Amsterdam": 5020,
+      "Berlin": 5014,
+      "London": 5056
+    }
+  },
+  {
+    "shape": "Star",
+    "km": 10,
+    "meters": {
+      "NewYork": 9964,
+      "SanFrancisco": 9990,
+      "Paris": 9973,
+      "Berlin": 9941,
+      "London": 10059,
+      "Amsterdam": 10169
+    }
+  },
+  {
+    "shape": "Ghost",
+    "km": 1,
+    "meters": {
+      "Paris": 967,
+      "Amsterdam": 1013,
+      "Berlin": 971,
+      "London": 934,
+      "NewYork": 925,
+      "SanFrancisco": 1069
+    }
+  },
+  {
+    "shape": "Ghost",
+    "km": 3,
+    "meters": {
+      "NewYork": 3002,
+      "Amsterdam": 3012,
+      "SanFrancisco": 3023,
+      "Berlin": 3025,
+      "Paris": 3123,
+      "London": 3022
+    }
+  },
+  {
+    "shape": "Ghost",
+    "km": 5,
+    "meters": {
+      "Berlin": 5000,
+      "NewYork": 5085,
+      "Paris": 4970,
+      "SanFrancisco": 5004,
+      "Amsterdam": 5013,
+      "London": 4939
+    }
+  },
+  {
+    "shape": "Ghost",
+    "km": 10,
+    "meters": {
+      "NewYork": 9961,
+      "Paris": 10007,
+      "SanFrancisco": 9991,
+      "Berlin": 10028,
+      "London": 10103,
+      "Amsterdam": 10118
+    }
+  },
+  {
+    "shape": "Infinity",
+    "km": 1,
+    "meters": {
+      "Berlin": 983,
+      "Paris": 1008,
+      "SanFrancisco": 990,
+      "Amsterdam": 984,
+      "London": 965,
+      "NewYork": 983
+    }
+  },
+  {
+    "shape": "Infinity",
+    "km": 3,
+    "meters": {
+      "NewYork": 3019,
+      "London": 3016,
+      "Berlin": 3011,
+      "Amsterdam": 3053,
+      "SanFrancisco": 2978,
+      "Paris": 2986
+    }
+  },
+  {
+    "shape": "Infinity",
+    "km": 5,
+    "meters": {
+      "Paris": 4987,
+      "NewYork": 5001,
+      "SanFrancisco": 4976,
+      "London": 5035,
+      "Berlin": 5051,
+      "Amsterdam": 5013
+    }
+  },
+  {
+    "shape": "Infinity",
+    "km": 10,
+    "meters": {
+      "NewYork": 10076,
+      "SanFrancisco": 9868,
+      "Berlin": 10032,
+      "Paris": 9765,
+      "London": 9944,
+      "Amsterdam": 10091
+    }
+  },
+  {
+    "shape": "Mountain",
+    "km": 1,
+    "meters": {
+      "London": 996,
+      "SanFrancisco": 988,
+      "Amsterdam": 980,
+      "NewYork": 964,
+      "Berlin": 1008,
+      "Paris": 1011
+    }
+  },
+  {
+    "shape": "Mountain",
+    "km": 3,
+    "meters": {
+      "NewYork": 3000,
+      "Berlin": 3020,
+      "Paris": 3018,
+      "London": 3026,
+      "SanFrancisco": 2959,
+      "Amsterdam": 3062
+    }
+  },
+  {
+    "shape": "Mountain",
+    "km": 5,
+    "meters": {
+      "NewYork": 5013,
+      "Paris": 5005,
+      "SanFrancisco": 5028,
+      "London": 5026,
+      "Berlin": 5022,
+      "Amsterdam": 4981
+    }
+  },
+  {
+    "shape": "Mountain",
+    "km": 10,
+    "meters": {
+      "NewYork": 9980,
+      "Paris": 10024,
+      "SanFrancisco": 10160,
+      "London": 10080,
+      "Amsterdam": 10046,
+      "Berlin": 10054
+    }
+  }
+]

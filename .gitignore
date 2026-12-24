@@ -1,0 +1,12 @@
+.DS_Store
+.env*
+.venv/
+.vercel/
+.runline/
+__pycache__/
+*.pyc
+*.log
+.ruff_cache/
+*.osm.pbf
+web/maps/
+*.webm
